@@ -25,6 +25,12 @@ input { width:100%; padding:8px; margin-top:5px; border-radius:6px; border:1px s
 <h1>📱 减脂每日打卡</h1>
 
 <div class="card">
+<h2>🍽 今日饮食推荐</h2>
+<div id="mealPlan"></div>
+<button onclick="generateMeal()">换一套</button>
+</div>
+
+<div class="card">
 <h2>🎯 体重目标进度</h2>
 <div id="progressText" class="stat"></div>
 <div class="bar"><div id="progressBar" class="fill" style="width:0%"></div></div>
@@ -59,8 +65,8 @@ input { width:100%; padding:8px; margin-top:5px; border-radius:6px; border:1px s
 <div class="card">
 <h2>🛠 失败补救策略</h2>
 <ul>
-<li>🍔 暴食了 → 下一餐只吃「蛋白+蔬菜」，不需要断食</li>
-<li>❌ 没训练 → 做低配版（2分钟）即可</li>
+<li>🍔 暴食了 → 下一餐只吃「蛋白+蔬菜」</li>
+<li>❌ 没训练 → 做低配版（2分钟）</li>
 <li>😴 太累 → 允许休息，但不能连续2天</li>
 </ul>
 </div>
@@ -78,8 +84,33 @@ input { width:100%; padding:8px; margin-top:5px; border-radius:6px; border:1px s
 </div>
 
 <script>
-const START_WEIGHT = 57.5; // 你的初始体重（kg）
+const START_WEIGHT = 57.5;
 const TARGET_WEIGHT = 48;
+
+const meals = {
+  breakfast:[
+    '鸡蛋 + 无糖豆浆 + 半个苹果',
+    '酸奶 + 蓝莓 + 坚果',
+    '全麦面包 + 鸡蛋 + 黑咖啡'
+  ],
+  lunch:[
+    '鸡胸肉 + 西兰花 + 半碗米饭',
+    '牛肉 + 青菜 + 半碗米饭',
+    '鱼肉 + 蔬菜 + 红薯'
+  ],
+  dinner:[
+    '鸡胸肉 + 黄瓜 + 西红柿',
+    '虾仁 + 生菜沙拉',
+    '豆腐 + 青菜 + 少量主食'
+  ]
+};
+
+function random(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+function generateMeal(){
+  const plan = `早餐：${random(meals.breakfast)}<br>午餐：${random(meals.lunch)}<br>晚餐：${random(meals.dinner)}`;
+  document.getElementById('mealPlan').innerHTML = plan;
+}
 
 const today = new Date().toISOString().slice(0,10);
 let checkData = JSON.parse(localStorage.getItem('checkData') || '{}');
@@ -163,14 +194,44 @@ function addWeight(){
   if(!d || !w){ alert('请填写完整'); return; }
   dates.push(d);
   weights.push(parseFloat(w));
+  saveWeight();
+  renderLog();
+  updateProgress();
+}
+
+function saveWeight(){
   localStorage.setItem('dates', JSON.stringify(dates));
   localStorage.setItem('weights', JSON.stringify(weights));
+}
+
+function deleteRecord(index){
+  if(!confirm('确定删除这条记录吗？')) return;
+  dates.splice(index,1);
+  weights.splice(index,1);
+  saveWeight();
+  renderLog();
+  updateProgress();
+}
+
+function editRecord(index){
+  let newWeight = prompt('修改体重（kg）', weights[index]);
+  if(newWeight === null) return;
+  if(isNaN(newWeight) || newWeight === ''){
+    alert('请输入有效数字');
+    return;
+  }
+  weights[index] = parseFloat(newWeight);
+  saveWeight();
   renderLog();
   updateProgress();
 }
 
 function renderLog(){
-  document.getElementById('log').innerHTML = dates.map((d,i)=> d + ' - ' + weights[i] + 'kg').join('<br>');
+  document.getElementById('log').innerHTML = dates.map((d,i)=> 
+    d + ' - ' + weights[i] + 'kg ' +
+    '<button onclick="editRecord(' + i + ')">修改</button>' +
+    '<button onclick="deleteRecord(' + i + ')">删除</button>'
+  ).join('<br>');
 }
 
 function updateProgress(){
@@ -184,6 +245,8 @@ function updateProgress(){
   document.getElementById('progressText').innerText = `当前 ${current}kg → 目标 ${TARGET_WEIGHT}kg（完成 ${percent.toFixed(1)}%）`;
 }
 
+// 初始化
+generateMeal();
 loadToday();
 calcWeek();
 calcStreak();
