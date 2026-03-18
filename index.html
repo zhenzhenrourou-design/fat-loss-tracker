@@ -1,0 +1,48 @@
+    <div class="card">
+    <h2>📈 体重趋势</h2>
+    <canvas id="weightChart"></canvas>
+    <button onclick="addWeight()">记录并更新图表</button>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+let weights = JSON.parse(localStorage.getItem('weights') || '[]');
+let dates = JSON.parse(localStorage.getItem('dates') || '[]');
+
+function addWeight(){
+  const dateInput = document.querySelector('input[type="date"]');
+  const weightInput = document.querySelector('input[type="number"]');
+  if(!dateInput.value || !weightInput.value) return alert('请填写日期和体重');
+
+  dates.push(dateInput.value);
+  weights.push(parseFloat(weightInput.value));
+
+  localStorage.setItem('dates', JSON.stringify(dates));
+  localStorage.setItem('weights', JSON.stringify(weights));
+
+  renderChart();
+}
+
+function renderChart(){
+  const ctx = document.getElementById('weightChart');
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: dates,
+      datasets: [{
+        label: '体重 (kg)',
+        data: weights,
+        fill: false,
+        tension: 0.3
+      }]
+    }
+  });
+}
+
+renderChart();
+</script>
+
+</body>
+</html>
