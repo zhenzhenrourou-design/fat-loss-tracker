@@ -4,17 +4,20 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>减脂打卡系统</title>
+
 <style>
 body { font-family: -apple-system, BlinkMacSystemFont; margin:0; background:#f2f2f2; }
 .container { padding:15px; }
 .card { background:white; border-radius:12px; padding:15px; margin-bottom:15px; }
 h1 { text-align:center; }
 label { display:block; margin:8px 0; }
-table { width:100%; border-collapse: collapse; font-size:12px; }
-th, td { border:1px solid #ddd; padding:6px; text-align:center; }
+button { padding:10px; width:100%; margin-top:10px; border:none; border-radius:8px; background:#4CAF50; color:white; }
+input { width:100%; padding:8px; margin-top:5px; border-radius:6px; border:1px solid #ccc; }
 </style>
+
 </head>
 <body>
+
 <div class="container">
 <h1>📱 减脂每日打卡</h1>
 
@@ -38,57 +41,57 @@ th, td { border:1px solid #ddd; padding:6px; text-align:center; }
 </div>
 
 <div class="card">
-<h2>📅 一周计划</h2>
-<table>
-<tr><th>日</th><th>内容</th></tr>
-<tr><td>周一</td><td>下半身训练</td></tr>
-<tr><td>周二</td><td>上半身训练</td></tr>
-<tr><td>周三</td><td>休息</td></tr>
-<tr><td>周四</td><td>下半身训练</td></tr>
-<tr><td>周五</td><td>核心训练</td></tr>
-<tr><td>周六</td><td>羽毛球</td></tr>
-<tr><td>周日</td><td>休息</td></tr>
-</table>
+<h2>📅 一周训练计划</h2>
+<ul>
+<li>周一：下半身训练</li>
+<li>周二：上半身训练</li>
+<li>周三：休息</li>
+<li>周四：下半身训练</li>
+<li>周五：核心训练</li>
+<li>周六：羽毛球</li>
+<li>周日：休息</li>
+</ul>
 </div>
 
 <div class="card">
 <h2>⚖️ 体重记录</h2>
+<label>日期</label>
 <input type="date" id="date">
-<input type="number" id="weight" placeholder="kg">
+
+<label>体重 (kg)</label>
+<input type="number" id="weight" step="0.1">
+
 <button onclick="addWeight()">记录</button>
-</div>
 
-<div class="card">
-<h2>📈 体重趋势</h2>
-<canvas id="chart"></canvas>
+<div id="log" style="margin-top:10px; font-size:14px;"></div>
 </div>
 
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-let weights = JSON.parse(localStorage.getItem('w')||'[]');
-let dates = JSON.parse(localStorage.getItem('d')||'[]');
+let weights = JSON.parse(localStorage.getItem('weights') || '[]');
+let dates = JSON.parse(localStorage.getItem('dates') || '[]');
 
 function addWeight(){
- let d=document.getElementById('date').value;
- let w=document.getElementById('weight').value;
- if(!d||!w) return alert('填写完整');
- dates.push(d);
- weights.push(w);
- localStorage.setItem('d',JSON.stringify(dates));
- localStorage.setItem('w',JSON.stringify(weights));
- draw();
-}
+  let d = document.getElementById('date').value;
+  let w = document.getElementById('weight').value;
 
-function draw(){
- new Chart(document.getElementById('chart'),{
-  type:'line',
-  data:{labels:dates,datasets:[{label:'体重',data:weights}]}
- });
-}
+  if(!d || !w){
+    alert('请填写日期和体重');
+    return;
+  }
 
-draw();
+  dates.push(d);
+  weights.push(parseFloat(w));
+
+  localStorage.setItem('dates', JSON.stringify(dates));
+  localStorage.setItem('weights', JSON.stringify(weights));
+
+  document.getElementById('log').innerHTML = 
+    "已记录：<br>" + dates.map((date, i) => date + " - " + weights[i] + "kg").join("<br>");
+
+  console.log('当前数据：', weights);
+}
 </script>
 
 </body>
