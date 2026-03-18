@@ -1,10 +1,9 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>减脂打卡系统</title>
-
 <style>
 body { font-family: -apple-system, BlinkMacSystemFont; margin:0; background:#f2f2f2; }
 .container { padding:15px; }
@@ -13,8 +12,12 @@ h1 { text-align:center; }
 label { display:block; margin:8px 0; }
 button { padding:10px; width:100%; margin-top:10px; border:none; border-radius:8px; background:#4CAF50; color:white; }
 input { width:100%; padding:8px; margin-top:5px; border-radius:6px; border:1px solid #ccc; }
+.stat { font-size:14px; margin-top:8px; }
+.warn { color:#d32f2f; font-weight:600; }
+.good { color:#2e7d32; font-weight:600; }
+.bar { height:12px; background:#ddd; border-radius:6px; overflow:hidden; margin-top:8px; }
+.fill { height:100%; background:#4CAF50; }
 </style>
-
 </head>
 <body>
 
@@ -22,34 +25,43 @@ input { width:100%; padding:8px; margin-top:5px; border-radius:6px; border:1px s
 <h1>📱 减脂每日打卡</h1>
 
 <div class="card">
+<h2>🎯 体重目标进度</h2>
+<div id="progressText" class="stat"></div>
+<div class="bar"><div id="progressBar" class="fill" style="width:0%"></div></div>
+</div>
+
+<div class="card">
 <h2>✅ 今日打卡</h2>
-<label><input type="checkbox"> 早餐合规</label>
-<label><input type="checkbox"> 午餐合规</label>
-<label><input type="checkbox"> 晚餐模板A</label>
-<label><input type="checkbox"> 无暴食</label>
-<label><input type="checkbox"> 完成训练</label>
+<label><input type="checkbox" id="b1"> 早餐合规</label>
+<label><input type="checkbox" id="b2"> 午餐合规</label>
+<label><input type="checkbox" id="b3"> 晚餐模板A</label>
+<label><input type="checkbox" id="b4"> 无暴食</label>
+<label><input type="checkbox" id="b5"> 完成训练</label>
+<button onclick="saveCheck()">保存打卡</button>
+<div class="stat" id="todayStatus"></div>
 </div>
 
 <div class="card">
-<h2>🍽 食谱参考</h2>
-<ul>
-<li>早餐：鸡蛋+豆浆 / 酸奶+水果</li>
-<li>午餐：蛋白+蔬菜+半碗饭</li>
-<li>晚餐：鸡胸肉+西兰花+半碗饭</li>
-<li>兜底：高蛋白酸奶+水果</li>
-</ul>
+<h2>🔥 连续打卡</h2>
+<div id="streak" class="stat"></div>
 </div>
 
 <div class="card">
-<h2>📅 一周训练计划</h2>
+<h2>📊 本周训练统计</h2>
+<div id="weekCount" class="stat"></div>
+</div>
+
+<div class="card">
+<h2>⚠️ 状态提醒</h2>
+<div id="warning" class="stat"></div>
+</div>
+
+<div class="card">
+<h2>🛠 失败补救策略</h2>
 <ul>
-<li>周一：下半身训练</li>
-<li>周二：上半身训练</li>
-<li>周三：休息</li>
-<li>周四：下半身训练</li>
-<li>周五：核心训练</li>
-<li>周六：羽毛球</li>
-<li>周日：休息</li>
+<li>🍔 暴食了 → 下一餐只吃「蛋白+蔬菜」，不需要断食</li>
+<li>❌ 没训练 → 做低配版（2分钟）即可</li>
+<li>😴 太累 → 允许休息，但不能连续2天</li>
 </ul>
 </div>
 
@@ -57,41 +69,127 @@ input { width:100%; padding:8px; margin-top:5px; border-radius:6px; border:1px s
 <h2>⚖️ 体重记录</h2>
 <label>日期</label>
 <input type="date" id="date">
-
 <label>体重 (kg)</label>
 <input type="number" id="weight" step="0.1">
-
 <button onclick="addWeight()">记录</button>
-
-<div id="log" style="margin-top:10px; font-size:14px;"></div>
+<div id="log" class="stat"></div>
 </div>
 
 </div>
 
 <script>
+const START_WEIGHT = 57.5; // 你的初始体重（kg）
+const TARGET_WEIGHT = 48;
+
+const today = new Date().toISOString().slice(0,10);
+let checkData = JSON.parse(localStorage.getItem('checkData') || '{}');
+
+function saveCheck(){
+  checkData[today] = {
+    b1: document.getElementById('b1').checked,
+    b2: document.getElementById('b2').checked,
+    b3: document.getElementById('b3').checked,
+    b4: document.getElementById('b4').checked,
+    b5: document.getElementById('b5').checked
+  };
+  localStorage.setItem('checkData', JSON.stringify(checkData));
+  loadToday();
+  calcWeek();
+  calcStreak();
+  checkWarning();
+}
+
+function loadToday(){
+  if(checkData[today]){
+    let d = checkData[today];
+    ['b1','b2','b3','b4','b5'].forEach(id=>{
+      document.getElementById(id).checked = d[id];
+    });
+    document.getElementById('todayStatus').innerText = '已完成今日打卡';
+  }
+}
+
+function calcStreak(){
+  let streak = 0;
+  let now = new Date();
+  for(let i=0;i<30;i++){
+    let d = new Date(now);
+    d.setDate(now.getDate()-i);
+    let key = d.toISOString().slice(0,10);
+    if(checkData[key] && checkData[key].b5){ streak++; } else { break; }
+  }
+  document.getElementById('streak').innerHTML = '连续训练：' + streak + ' 天 🔥';
+}
+
+function calcWeek(){
+  let count = 0;
+  let now = new Date();
+  for(let i=0;i<7;i++){
+    let d = new Date(now);
+    d.setDate(now.getDate()-i);
+    let key = d.toISOString().slice(0,10);
+    if(checkData[key] && checkData[key].b5){ count++; }
+  }
+  document.getElementById('weekCount').innerText = '本周完成训练：' + count + ' 次';
+}
+
+function checkWarning(){
+  let gap = 0;
+  let now = new Date();
+  for(let i=0;i<7;i++){
+    let d = new Date(now);
+    d.setDate(now.getDate()-i);
+    let key = d.toISOString().slice(0,10);
+    if(checkData[key] && checkData[key].b5){ break; }
+    gap++;
+  }
+
+  let el = document.getElementById('warning');
+  if(gap >= 2){
+    el.innerHTML = '⚠️ 已 ' + gap + ' 天未训练，今天必须做低配版！';
+    el.className = 'stat warn';
+  } else {
+    el.innerHTML = '状态正常，继续保持 👍';
+    el.className = 'stat good';
+  }
+}
+
 let weights = JSON.parse(localStorage.getItem('weights') || '[]');
 let dates = JSON.parse(localStorage.getItem('dates') || '[]');
 
 function addWeight(){
   let d = document.getElementById('date').value;
   let w = document.getElementById('weight').value;
-
-  if(!d || !w){
-    alert('请填写日期和体重');
-    return;
-  }
-
+  if(!d || !w){ alert('请填写完整'); return; }
   dates.push(d);
   weights.push(parseFloat(w));
-
   localStorage.setItem('dates', JSON.stringify(dates));
   localStorage.setItem('weights', JSON.stringify(weights));
-
-  document.getElementById('log').innerHTML = 
-    "已记录：<br>" + dates.map((date, i) => date + " - " + weights[i] + "kg").join("<br>");
-
-  console.log('当前数据：', weights);
+  renderLog();
+  updateProgress();
 }
+
+function renderLog(){
+  document.getElementById('log').innerHTML = dates.map((d,i)=> d + ' - ' + weights[i] + 'kg').join('<br>');
+}
+
+function updateProgress(){
+  if(weights.length === 0) return;
+  let current = weights[weights.length-1];
+  let total = START_WEIGHT - TARGET_WEIGHT;
+  let done = START_WEIGHT - current;
+  let percent = Math.min(100, Math.max(0, (done/total)*100));
+
+  document.getElementById('progressBar').style.width = percent + '%';
+  document.getElementById('progressText').innerText = `当前 ${current}kg → 目标 ${TARGET_WEIGHT}kg（完成 ${percent.toFixed(1)}%）`;
+}
+
+loadToday();
+calcWeek();
+calcStreak();
+checkWarning();
+renderLog();
+updateProgress();
 </script>
 
 </body>
