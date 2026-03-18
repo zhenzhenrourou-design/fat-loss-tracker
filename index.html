@@ -1,47 +1,94 @@
-    <div class="card">
-    <h2>📈 体重趋势</h2>
-    <canvas id="weightChart"></canvas>
-    <button onclick="addWeight()">记录并更新图表</button>
-    </div>
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>减脂打卡系统</title>
+<style>
+body { font-family: -apple-system, BlinkMacSystemFont; margin:0; background:#f2f2f2; }
+.container { padding:15px; }
+.card { background:white; border-radius:12px; padding:15px; margin-bottom:15px; }
+h1 { text-align:center; }
+label { display:block; margin:8px 0; }
+table { width:100%; border-collapse: collapse; font-size:12px; }
+th, td { border:1px solid #ddd; padding:6px; text-align:center; }
+</style>
+</head>
+<body>
+<div class="container">
+<h1>📱 减脂每日打卡</h1>
+
+<div class="card">
+<h2>✅ 今日打卡</h2>
+<label><input type="checkbox"> 早餐合规</label>
+<label><input type="checkbox"> 午餐合规</label>
+<label><input type="checkbox"> 晚餐模板A</label>
+<label><input type="checkbox"> 无暴食</label>
+<label><input type="checkbox"> 完成训练</label>
+</div>
+
+<div class="card">
+<h2>🍽 食谱参考</h2>
+<ul>
+<li>早餐：鸡蛋+豆浆 / 酸奶+水果</li>
+<li>午餐：蛋白+蔬菜+半碗饭</li>
+<li>晚餐：鸡胸肉+西兰花+半碗饭</li>
+<li>兜底：高蛋白酸奶+水果</li>
+</ul>
+</div>
+
+<div class="card">
+<h2>📅 一周计划</h2>
+<table>
+<tr><th>日</th><th>内容</th></tr>
+<tr><td>周一</td><td>下半身训练</td></tr>
+<tr><td>周二</td><td>上半身训练</td></tr>
+<tr><td>周三</td><td>休息</td></tr>
+<tr><td>周四</td><td>下半身训练</td></tr>
+<tr><td>周五</td><td>核心训练</td></tr>
+<tr><td>周六</td><td>羽毛球</td></tr>
+<tr><td>周日</td><td>休息</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>⚖️ 体重记录</h2>
+<input type="date" id="date">
+<input type="number" id="weight" placeholder="kg">
+<button onclick="addWeight()">记录</button>
+</div>
+
+<div class="card">
+<h2>📈 体重趋势</h2>
+<canvas id="chart"></canvas>
+</div>
 
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-let weights = JSON.parse(localStorage.getItem('weights') || '[]');
-let dates = JSON.parse(localStorage.getItem('dates') || '[]');
+let weights = JSON.parse(localStorage.getItem('w')||'[]');
+let dates = JSON.parse(localStorage.getItem('d')||'[]');
 
 function addWeight(){
-  const dateInput = document.querySelector('input[type="date"]');
-  const weightInput = document.querySelector('input[type="number"]');
-  if(!dateInput.value || !weightInput.value) return alert('请填写日期和体重');
-
-  dates.push(dateInput.value);
-  weights.push(parseFloat(weightInput.value));
-
-  localStorage.setItem('dates', JSON.stringify(dates));
-  localStorage.setItem('weights', JSON.stringify(weights));
-
-  renderChart();
+ let d=document.getElementById('date').value;
+ let w=document.getElementById('weight').value;
+ if(!d||!w) return alert('填写完整');
+ dates.push(d);
+ weights.push(w);
+ localStorage.setItem('d',JSON.stringify(dates));
+ localStorage.setItem('w',JSON.stringify(weights));
+ draw();
 }
 
-function renderChart(){
-  const ctx = document.getElementById('weightChart');
-  new Chart(ctx, {
-    type: 'line',
-    data: {
-      labels: dates,
-      datasets: [{
-        label: '体重 (kg)',
-        data: weights,
-        fill: false,
-        tension: 0.3
-      }]
-    }
-  });
+function draw(){
+ new Chart(document.getElementById('chart'),{
+  type:'line',
+  data:{labels:dates,datasets:[{label:'体重',data:weights}]}
+ });
 }
 
-renderChart();
+draw();
 </script>
 
 </body>
